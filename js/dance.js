@@ -338,7 +338,7 @@
   }
 
   function drawEntrance(t) {
-    setTitle(`Balletto di ${leader.name}`);
+    setTitle('Balletto', LEADER_FULL);
     setCall(t >= LAND ? 'SI COMINCIA!' : '');
     g.clearRect(0, 0, W, H);
     lights(t);
@@ -406,10 +406,18 @@
     }
   }
 
-  function setTitle(text) {
-    if (text === title) return;
-    title = text;
+  // chic: an optional name shown after the text in the fashion-house lettering.
+  function setTitle(text, chic) {
+    const key = text + (chic ? '|' + chic : '');
+    if (key === title) return;
+    title = key;
     titleEl.textContent = text;
+    if (chic) {
+      const span = document.createElement('span');
+      span.className = 'chic';
+      span.textContent = chic;
+      titleEl.append(' ', span);
+    }
     titleEl.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
   }
 
