@@ -326,9 +326,9 @@
     });
   }
 
-  // "97, la nostra annata": gold seal spins in, the year counts up, the caption writes itself.
+  // 97: gold seal spins in and the year counts up.
   async function playAnnata() {
-    const seal = $('.seal'), num = $('.seal-num'), cap = $('.annata-cap');
+    const seal = $('.seal'), num = $('.seal-num');
     const gold = ['#f5c542', '#ffd964', '#fff4dc'];
     num.textContent = '00';
     const done = anim(seal, [
@@ -350,11 +350,6 @@
     num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.38)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.2,.8,.3,1)' });
     [x, y] = centerOf(seal);
     burst(x, y, 70, { power: 640, colors: gold });
-
-    await anim(cap, [
-      { clipPath: 'inset(-20% 100% -20% 0)' },
-      { clipPath: 'inset(-20% -5% -20% 0)' },
-    ], { duration: 650, easing: 'ease-out' });
   }
 
   function wave() {

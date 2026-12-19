@@ -244,7 +244,7 @@ canvas#confetti { z-index: 60; }
   pointer-events: none;
 }
 
-/* ---------- 97: la nostra annata ---------- */
+/* ---------- 97 seal ---------- */
 
 .annata {
   position: absolute;
@@ -288,22 +288,6 @@ canvas#confetti { z-index: 60; }
   text-shadow: 0 .04em 0 rgba(255, 244, 200, .7);
   font-variant-numeric: tabular-nums;
 }
-.annata-cap {
-  margin-top: 10px;
-  margin-left: -40%;
-  margin-right: -40%;
-  text-align: center;
-  font-family: 'Permanent Marker', cursive;
-  font-size: min(7.4vw, 34px, 4.6vh);
-  color: var(--cream);
-  white-space: nowrap;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
-  transform: rotate(-3deg);
-  -webkit-clip-path: inset(-20% 100% -20% 0);
-  clip-path: inset(-20% 100% -20% 0);
-  transition: opacity .4s ease;
-}
-[data-phase="roster"] .annata-cap { opacity: 0; }
 
 /* ---------- roster ---------- */
 
