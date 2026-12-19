@@ -13,6 +13,8 @@
   --face: 84px;      /* set by JS */
   --cols: 3;         /* set by JS */
   --title-scale: .5;
+  --tf: min(19.5vw, 98px, 12.5vh);   /* title font size */
+  --seal: min(44vw, 200px, 24vh);    /* 97 seal diameter */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -194,6 +196,10 @@ canvas#confetti { z-index: 60; }
   pointer-events: none;
 }
 [data-phase="start"] #title { visibility: hidden; }
+[data-phase="annata"] #title {
+  transform: translateY(calc(33vh - 50%)) scale(1);
+  transform: translateY(calc(33dvh - 50%)) scale(1);
+}
 [data-phase="roster"] #title {
   transform: translateY(calc(var(--safe-top) + 42px)) scale(var(--title-scale));
 }
@@ -202,7 +208,7 @@ canvas#confetti { z-index: 60; }
   margin: 0;
   font-family: 'Bowlby One', Impact, 'Arial Black', sans-serif;
   font-weight: 400;
-  font-size: min(19.5vw, 98px, 12.5vh);
+  font-size: var(--tf);
   line-height: .9;
   text-align: center;
   letter-spacing: .01em;
@@ -215,9 +221,9 @@ canvas#confetti { z-index: 60; }
 .stamp-wrap { position: relative; margin-top: .5em; }
 .stamp {
   font-family: 'Permanent Marker', cursive;
-  font-size: min(6.3vw, 33px, 4.4vh);
+  font-size: min(7.2vw, 36px, 4.6vh);
   color: var(--gold);
-  padding: .12em .5em .16em;
+  padding: .12em .55em .16em;
   border: .1em solid var(--gold);
   border-radius: .35em;
   background: rgba(11, 31, 23, .72);
@@ -237,6 +243,67 @@ canvas#confetti { z-index: 60; }
   border-radius: 50%;
   pointer-events: none;
 }
+
+/* ---------- 97: la nostra annata ---------- */
+
+.annata {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  width: var(--seal);
+  margin-left: calc(var(--seal) / -2);
+  transform-origin: 50% calc(var(--seal) / 2);
+  transition: top .8s cubic-bezier(.72, 0, .18, 1), left .8s cubic-bezier(.72, 0, .18, 1), transform .8s cubic-bezier(.72, 0, .18, 1);
+}
+/* Docked next to the small title once the faces come in. */
+[data-phase="roster"] .annata {
+  top: calc(var(--tf) * .55);
+  left: calc(50% + var(--tf) * 2.9);
+  transform: scale(.62) rotate(14deg);
+}
+.seal {
+  position: relative;
+  width: var(--seal);
+  height: var(--seal);
+  opacity: 0;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5));
+}
+.seal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.seal .burst {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: spin 22s linear infinite;
+}
+.seal-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bowlby One', Impact, 'Arial Black', sans-serif;
+  font-size: calc(var(--seal) * .43);
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: #8f1626;
+  text-shadow: 0 .04em 0 rgba(255, 244, 200, .7);
+  font-variant-numeric: tabular-nums;
+}
+.annata-cap {
+  margin-top: 10px;
+  margin-left: -40%;
+  margin-right: -40%;
+  text-align: center;
+  font-family: 'Permanent Marker', cursive;
+  font-size: min(7.4vw, 34px, 4.6vh);
+  color: var(--cream);
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+  transform: rotate(-3deg);
+  -webkit-clip-path: inset(-20% 100% -20% 0);
+  clip-path: inset(-20% 100% -20% 0);
+  transition: opacity .4s ease;
+}
+[data-phase="roster"] .annata-cap { opacity: 0; }
 
 /* ---------- roster ---------- */
 
@@ -533,5 +600,5 @@ canvas#confetti { z-index: 60; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob, #gift, .hint, #cta, .bulb.on, .wheel-lights { animation: none !important; }
+  .bob, #gift, .hint, #cta, .bulb.on, .wheel-lights, .seal .burst { animation: none !important; }
 }

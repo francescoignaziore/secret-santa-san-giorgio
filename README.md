@@ -1,4 +1,4 @@
-# Secret Santa — 97 San Giorgio Version
+# Secret Santa — San Giorgio Version
 
 Phone-first animated Secret Santa page. Plain HTML, CSS and JavaScript, no build step.
 

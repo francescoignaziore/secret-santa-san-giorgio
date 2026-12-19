@@ -168,6 +168,16 @@
     });
   }
 
+  function buildSeal() {
+    const pts = [];
+    for (let i = 0; i < 56; i++) {
+      const r = i % 2 ? 87 : 98;
+      const a = i / 56 * Math.PI * 2;
+      pts.push((100 + Math.cos(a) * r).toFixed(1) + ',' + (100 + Math.sin(a) * r).toFixed(1));
+    }
+    $('.seal .burst').setAttribute('points', pts.join(' '));
+  }
+
   function buildGarland() {
     const g = $('#garland');
     const swags = 3, N = 11;
@@ -297,6 +307,56 @@
     await Promise.all(order.map((idx, k) => sleep(k * 140).then(() => land(elves[idx], k))));
   }
 
+  // Timer-driven (not requestAnimationFrame) so it still finishes in a background tab.
+  function countUp(el, to, ms) {
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      let lastTick = 0;
+      (function step() {
+        const now = performance.now();
+        const p = Math.min(1, (now - t0) / ms);
+        el.textContent = String(Math.round(to * (1 - (1 - p) ** 3))).padStart(2, '0');
+        if (now - lastTick > 55) {
+          lastTick = now;
+          sfx('tick');
+        }
+        if (p < 1) setTimeout(step, 28);
+        else resolve();
+      })();
+    });
+  }
+
+  // "97, la nostra annata": gold seal spins in, the year counts up, the caption writes itself.
+  async function playAnnata() {
+    const seal = $('.seal'), num = $('.seal-num'), cap = $('.annata-cap');
+    const gold = ['#f5c542', '#ffd964', '#fff4dc'];
+    num.textContent = '00';
+    const done = anim(seal, [
+      { opacity: 0, transform: 'scale(0) rotate(-220deg)' },
+      { opacity: 1, transform: 'scale(1.18) rotate(10deg)', offset: .6 },
+      { opacity: 1, transform: 'scale(.95) rotate(-3deg)', offset: .8 },
+      { opacity: 1, transform: 'scale(1) rotate(0deg)' },
+    ], { duration: 700, easing: 'cubic-bezier(.3,0,.4,1)' });
+    await sleep(420);
+    shake(9);
+    sfx('thud', .9);
+    let [x, y] = centerOf(seal);
+    burst(x, y, 40, { power: 480, colors: gold });
+    await done;
+
+    await countUp(num, 97, reduce ? 200 : 1100);
+    sfx('pop');
+    shake(6);
+    num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.38)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    [x, y] = centerOf(seal);
+    burst(x, y, 70, { power: 640, colors: gold });
+
+    await anim(cap, [
+      { clipPath: 'inset(-20% 100% -20% 0)' },
+      { clipPath: 'inset(-20% -5% -20% 0)' },
+    ], { duration: 650, easing: 'ease-out' });
+  }
+
   function wave() {
     $$('.elf .ring').forEach((ring, i) => {
       ring.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 380, delay: i * 55, easing: 'ease-in-out' });
@@ -323,7 +383,12 @@
     await dropWord($('.w2'));
     await sleep(160);
     await slamStamp();
-    await sleep(850);
+    await sleep(500);
+
+    stage.dataset.phase = 'annata';
+    await sleep(480);
+    await playAnnata();
+    await sleep(1000);
 
     stage.dataset.phase = 'roster';
     await sleep(720);
@@ -592,6 +657,7 @@
   $('#close').addEventListener('click', closeReveal);
 
   buildTitle();
+  buildSeal();
   buildGarland();
   buildRoster();
   sizeCanvases();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#0b1f17">
-  <title>Secret Santa — 97 San Giorgio Version</title>
+  <title>Secret Santa — San Giorgio Version</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -43,12 +43,30 @@
       <p class="hint">Tocca il regalo</p>
     </section>
 
-    <header id="title" aria-label="Secret Santa, 97 San Giorgio Version">
+    <header id="title" aria-label="Secret Santa, San Giorgio Version. 97, la nostra annata">
       <h1>
         <span class="w w1" data-text="SECRET"></span>
         <span class="w w2" data-text="SANTA"></span>
       </h1>
-      <div class="stamp-wrap"><div class="stamp">97 San Giorgio Version</div></div>
+      <div class="stamp-wrap"><div class="stamp">San Giorgio Version</div></div>
+      <div class="annata" aria-hidden="true">
+        <div class="seal">
+          <svg viewBox="0 0 200 200">
+            <defs>
+              <radialGradient id="sealGold" cx="38%" cy="32%" r="80%">
+                <stop offset="0" stop-color="#fff0b0"/>
+                <stop offset=".45" stop-color="#f5c542"/>
+                <stop offset="1" stop-color="#c38f14"/>
+              </radialGradient>
+            </defs>
+            <polygon class="burst" fill="#d9a521"/>
+            <circle cx="100" cy="100" r="80" fill="url(#sealGold)"/>
+            <circle cx="100" cy="100" r="71" fill="none" stroke="#8a5a00" stroke-width="2" stroke-dasharray="3 6" opacity=".55"/>
+          </svg>
+          <span class="seal-num">00</span>
+        </div>
+        <div class="annata-cap">La nostra annata</div>
+      </div>
     </header>
 
     <section id="roster" aria-label="Chi partecipa">
