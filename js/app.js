@@ -31,6 +31,7 @@
 
   const live = new Set();
   function anim(el, frames, opts) {
+    if (!el) return Promise.resolve();   // page and script out of step (stale cache): skip, never stall
     const a = el.animate(frames, { fill: 'both', ...opts });
     live.add(a);
     return a.finished.catch(() => {});
@@ -175,7 +176,8 @@
       const a = i / 56 * Math.PI * 2;
       pts.push((100 + Math.cos(a) * r).toFixed(1) + ',' + (100 + Math.sin(a) * r).toFixed(1));
     }
-    $('.seal .burst').setAttribute('points', pts.join(' '));
+    const star = $('.seal .burst');
+    if (star) star.setAttribute('points', pts.join(' '));
   }
 
   function buildGarland() {
@@ -329,6 +331,7 @@
   // 97: gold seal spins in and the year counts up.
   async function playAnnata() {
     const seal = $('.seal'), num = $('.seal-num');
+    if (!seal || !num) return;
     const gold = ['#f5c542', '#ffd964', '#fff4dc'];
     num.textContent = '00';
     const done = anim(seal, [
