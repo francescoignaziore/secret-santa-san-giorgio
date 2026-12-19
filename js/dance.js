@@ -1,5 +1,6 @@
-// "Guarda coreografia": the leader shows the steps, everybody follows, first as
-// bouncing heads, then with little stick bodies, in time with the music.
+// The dance ("Balletto di Raffaella"): the leader's circle leaves the roster and takes the
+// stage, shows the steps, then everybody follows, first as bouncing heads, then with little
+// stick bodies, in time with the music.
 (() => {
   'use strict';
 
@@ -262,6 +263,26 @@
     g.restore();
   }
 
+  function spotlight(spot, alpha) {
+    if (alpha <= 0) return;
+    const x = spot.x, feet = spot.y + spot.d;
+    const beam = g.createLinearGradient(0, 0, 0, feet);
+    beam.addColorStop(0, `rgba(255,244,200,${(.04 * alpha).toFixed(3)})`);
+    beam.addColorStop(1, `rgba(255,244,200,${(.24 * alpha).toFixed(3)})`);
+    g.fillStyle = beam;
+    g.beginPath();
+    g.moveTo(x - 24, -10);
+    g.lineTo(x + 24, -10);
+    g.lineTo(x + spot.d * 1.25, feet);
+    g.lineTo(x - spot.d * 1.25, feet);
+    g.closePath();
+    g.fill();
+    g.fillStyle = `rgba(255,244,200,${(.2 * alpha).toFixed(3)})`;
+    g.beginPath();
+    g.ellipse(x, feet, spot.d * 1.25, spot.d * .28, 0, 0, TAU);
+    g.fill();
+  }
+
   function lights(beat) {
     const pulse = .5 + .5 * Math.cos(TAU * beat);
     const cols = ['215,38,61', '245,197,66', '47,163,107'];
@@ -280,6 +301,108 @@
   /* ---------------- the show ---------------- */
 
   let running = false, t0 = 0, lastBeat = -1, title = '', call = '', ended = false;
+
+  const GOLD = ['#f5c542', '#ffd964', '#fff4dc'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fx = () => window.APP || {};
+  let tint = {};   // each dancer keeps the ring colour they have in the roster
+  const colorOf = (person, i) => tint[person.id] || (i < 0 ? '#f5c542' : RING[(i + Math.floor(i / 4)) % RING.length]);
+
+  /* ---------------- entrance: the leader's circle leaves the roster and takes the stage ---------------- */
+
+  const WIND = .3, FLY = .85, LAND = 1.85, ENTER = 3;   // seconds
+  let entering = false, e0 = 0, from = {}, tookOff = false, landed = false, lastTrail = 0;
+
+  // Where everybody is on the roster screen right now, so the handover is seamless.
+  function rosterSpots() {
+    const spots = {};
+    tint = {};
+    ROSTER.forEach(p => {
+      const li = document.querySelector(`.elf[data-id="${p.id}"]`);
+      const ring = li && li.querySelector('.ring');
+      const r = ring && ring.getBoundingClientRect();
+      if (!r || r.width < 4) return;
+      spots[p.id] = { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width };
+      const c = getComputedStyle(li).getPropertyValue('--c').trim();
+      if (c) tint[p.id] = c;
+    });
+    return spots;
+  }
+
+  function beginBeats() {
+    // Start on the next bar of the music, so the steps land on the beat.
+    const wait = sfx('nextBar') || 0;
+    t0 = performance.now() + (wait + BEAT * 2) * 1000;
+  }
+
+  function drawEntrance(t) {
+    setTitle(`Balletto di ${leader.name}`);
+    setCall(t >= LAND ? 'SI COMINCIA!' : '');
+    g.clearRect(0, 0, W, H);
+    lights(t);
+    const stage = watchSpot(-1);
+    if (t >= LAND) spotlight(stage, clamp((t - LAND) / .4));
+
+    // The others step back, then fly up to watch.
+    crew.forEach((person, i) => {
+      const a = from[person.id] || watchSpot(i), b = watchSpot(i);
+      const v = smooth((t - (FLY + .1 + i * .045)) / .8);
+      const spot = { x: lerp(a.x, b.x, v), y: lerp(a.y, b.y, v) - Math.sin(Math.PI * v) * H * .05, d: lerp(a.d, b.d, v) };
+      const shy = clamp((t - WIND) / .3) * (1 - v);
+      const pose = { ...REST, sx: 1 - .14 * shy, sy: 1 - .14 * shy };
+      if (t >= LAND) pose.y = -.1 * Math.abs(Math.sin(Math.PI * (t - LAND) * 3 + i));
+      g.globalAlpha = 1 - .5 * shy;
+      figure(person, spot, pose, 0, colorOf(person, i));
+    });
+    g.globalAlpha = 1;
+
+    // The leader winds up, spins through the air and lands centre stage.
+    const a = from[leader.id] || stage;
+    const wind = clamp((t - WIND) / (FLY - WIND));
+    const fly = smooth((t - FLY) / (LAND - FLY));
+    const spot = {
+      x: lerp(a.x, stage.x, fly),
+      y: lerp(a.y, stage.y, fly) - Math.sin(Math.PI * fly) * H * .2,
+      d: lerp(a.d * (1 + .25 * smooth(wind)), stage.d, fly),
+    };
+    const pose = { ...REST };
+    if (t < FLY) {
+      const s = Math.sin(Math.PI * wind);
+      pose.sy = 1 - .16 * s;
+      pose.sx = 1 + .12 * s;
+      pose.y = .08 * s;
+    } else if (t < LAND) {
+      pose.rot = TAU * 2 * fly;
+    } else {
+      const u = t - LAND, squash = Math.max(0, 1 - u * 5);
+      pose.y = -.28 * Math.abs(Math.sin(Math.PI * u * 2)) * Math.max(0, 1 - u / 1.1);
+      pose.sy = 1 - .2 * squash;
+      pose.sx = 1 + .16 * squash;
+    }
+    figure(leader, spot, pose, 0, colorOf(leader, -1));
+
+    const burst = fx().burst;
+    if (!tookOff && t >= FLY) {
+      tookOff = true;
+      sfx('pop');
+      if (burst) burst(a.x, a.y, 30, { power: 420, colors: GOLD });
+    }
+    if (burst && t >= FLY && t < LAND && t - lastTrail > .06) {
+      lastTrail = t;
+      burst(spot.x, spot.y, 4, { power: 80, colors: GOLD, dots: true, life: .7, gravity: 160 });
+    }
+    if (!landed && t >= LAND) {
+      landed = true;
+      sfx('thud', 1);
+      sfx('fanfare');
+      if (fx().flashFx) fx().flashFx(.45);
+      if (burst) burst(stage.x, stage.y, 90, { power: 700, colors: GOLD });
+    }
+    if (t >= ENTER) {
+      entering = false;
+      beginBeats();
+    }
+  }
 
   function setTitle(text) {
     if (text === title) return;
@@ -320,6 +443,11 @@
 
   function frame() {
     if (!running) return;
+    if (entering) {
+      drawEntrance((performance.now() - e0) / 1000);
+      requestAnimationFrame(frame);
+      return;
+    }
     const beat = (performance.now() - t0) / (BEAT * 1000);
     const whole = Math.floor(beat);
     if (beat >= 0) {
@@ -338,6 +466,7 @@
     lights(Math.max(0, beat));
 
     const mix = smooth((beat - (SHOW - 1)) / 1.5);          // walk from watching spots to dancing spots
+    spotlight(watchSpot(-1), 1 - mix);                      // the leader has the stage until the others join
     const grow = beat < BALLS ? 0 : clamp(1 - Math.pow(1 - clamp((beat - BALLS) / 2.5), 3) * (1 + 2.2 * clamp((beat - BALLS) / 2.5)));
     const k = beat < BALLS ? 0 : (beat < GROW ? Math.max(0, grow) : 1);
 
@@ -354,21 +483,29 @@
       else if (beat < GROW) pose = { ...REST, y: -.1 * Math.abs(Math.sin(Math.PI * beat)) };
       else if (beat < END) pose = bodyMove(Math.floor((beat - GROW) / 8), (beat - GROW) % 8, col);
       else pose = finalPose(beat + i);
-      figure(person, spot, pose, k, RING[(order + (i < 0 ? 0 : Math.floor(i / 4))) % RING.length]);
+      figure(person, spot, pose, k, colorOf(person, i));
     });
 
     requestAnimationFrame(frame);
   }
 
-  function start() {
+  function start(withEntrance) {
     endEl.classList.remove('show');
     ended = false;
     lastBeat = -1;
     title = call = '';
+    titleEl.textContent = callEl.textContent = '';
     sfx('duck', false);
-    // Start on the next bar of the music, so the steps land on the beat.
-    const wait = sfx('nextBar') || 0;
-    t0 = performance.now() + (wait + BEAT * 4) * 1000;
+    if (withEntrance === true && !reduce) {
+      from = rosterSpots();
+      entering = true;
+      tookOff = landed = false;
+      lastTrail = 0;
+      e0 = performance.now();
+    } else {
+      entering = false;
+      beginBeats();
+    }
     if (!running) {
       running = true;
       requestAnimationFrame(frame);
@@ -381,7 +518,7 @@
     ov.hidden = false;
     resize();
     requestAnimationFrame(() => ov.classList.add('on'));
-    start();
+    start(true);
   }
 
   function close() {
@@ -391,10 +528,14 @@
   }
 
   // For checking a moment of the show: DANCE.seek(40) jumps to beat 40.
-  window.DANCE = { seek(beat) { lastBeat = Math.floor(beat) - 1; t0 = performance.now() - beat * BEAT * 1000; } };
+  // DANCE.enter(1.2) jumps to 1.2 s into the entrance.
+  window.DANCE = {
+    seek(beat) { entering = false; lastBeat = Math.floor(beat) - 1; t0 = performance.now() - beat * BEAT * 1000; },
+    enter(seconds) { entering = true; e0 = performance.now() - seconds * 1000; },
+  };
 
   btn.addEventListener('click', open);
-  document.getElementById('danceAgain').addEventListener('click', start);
+  document.getElementById('danceAgain').addEventListener('click', () => start(false));
   document.getElementById('danceClose').addEventListener('click', close);
   document.getElementById('danceX').addEventListener('click', close);
   window.addEventListener('resize', () => { if (!ov.hidden) resize(); });
