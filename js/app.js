@@ -154,6 +154,9 @@
     ], { duration: 260, easing: 'ease-out' });
   }
 
+  // Shared with js/dance.js.
+  window.APP = { burst, flashFx };
+
   const centerOf = el => {
     const r = el.getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];

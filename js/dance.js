@@ -1,0 +1,401 @@
+// "Guarda coreografia": the leader shows the steps, everybody follows, first as
+// bouncing heads, then with little stick bodies, in time with the music.
+(() => {
+  'use strict';
+
+  const ROSTER = (window.ROSTER || []).filter(p => p.signed !== false);
+  const ov = document.getElementById('dance');
+  const btn = document.getElementById('danceBtn');
+  if (!ov || !btn) return;
+  if (ROSTER.length < 2) { btn.hidden = true; return; }
+
+  const cv = ov.querySelector('canvas');
+  const g = cv.getContext('2d');
+  const titleEl = ov.querySelector('.dance-title');
+  const callEl = ov.querySelector('.dance-call');
+  const endEl = ov.querySelector('.dance-end');
+
+  const RING = ['#d7263d', '#f5c542', '#2fa36b'];
+  const BEAT = (window.SFX && window.SFX.beat) || 0.3;   // seconds per beat, same as the music
+  const TAU = Math.PI * 2;
+  const sfx = (name, ...args) => {
+    try { if (window.SFX && window.SFX[name]) return window.SFX[name](...args); } catch (e) { /* ignore */ }
+  };
+
+  const leaderAt = Math.max(0, ROSTER.findIndex(p => p.id === 'raffaella'));
+  const leader = ROSTER[leaderAt];
+  const crew = ROSTER.filter((_, i) => i !== leaderAt);
+  const imgs = {};
+  ROSTER.forEach(p => {
+    imgs[p.id] = new Image();
+    imgs[p.id].src = `faces/${p.id}.jpg`;
+  });
+
+  /* ---------------- timeline, in beats (4 beats = 1 bar) ---------------- */
+
+  const SHOW = 16;           // leader alone: 4 moves, one bar each
+  const BALLS = SHOW + 16;   // everybody repeats them as heads
+  const GROW = BALLS + 4;    // bodies pop out
+  const END = GROW + 48;     // six stick-figure moves, two bars each
+  const HOLD = END + 10;     // final pose, then the buttons
+
+  const BALL_CALLS = ['PASSO!', 'SALTO!', 'GIRO!', 'SHAKE!'];
+  const BODY_CALLS = ['PASSO PASSO!', 'MANI IN ALTO!', 'STELLA!', 'TWIST!', 'CAN-CAN!', 'GIRO… E SALTO!'];
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const REST = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, aL: .35, aR: .35, lL: .2, lR: .2 };
+
+  // Moves for a head on its own. b = beats into the move (0..4). Offsets are in head sizes.
+  function ballMove(m, b) {
+    const hop = Math.abs(Math.sin(Math.PI * b));
+    const p = { ...REST };
+    if (m === 0) {                       // step right, back, left, back
+      p.x = .55 * Math.sin(Math.PI * b / 2);
+      p.y = -.2 * hop;
+    } else if (m === 1) {                // two big jumps
+      const u = (b % 2) / 2, arc = 4 * u * (1 - u);
+      p.y = -.95 * arc;
+      p.sy = .88 + .22 * arc;
+      p.sx = 1.1 - .14 * arc;
+    } else if (m === 2) {                // spin
+      p.rot = TAU * smooth(b / 4);
+      p.y = -.14 * hop;
+    } else {                             // shake
+      p.x = .17 * Math.sin(TAU * b * 2);
+      p.rot = .22 * Math.sin(TAU * b * 2);
+      p.y = -.1 * hop;
+    }
+    return p;
+  }
+
+  // Moves with a body. b = beats into the move (0..8). Angles are from straight down, outwards.
+  function bodyMove(m, b, col) {
+    const s = Math.sin(Math.PI * b);
+    const hop = Math.abs(Math.sin(Math.PI * b));
+    const p = { ...REST };
+    if (m === 0) {                       // side steps, arms swinging
+      const side = Math.sin(Math.PI * b / 2);
+      p.x = .45 * side;
+      p.y = -.08 * hop;
+      p.aL = .55 + .55 * s;
+      p.aR = .55 - .55 * s;
+      p.lL = .18 + .3 * Math.max(0, -side);
+      p.lR = .18 + .3 * Math.max(0, side);
+    } else if (m === 1) {                // hands up, a wave running across the group
+      const w = Math.sin(Math.PI * b - col * .6);
+      p.x = .14 * w;
+      p.y = -.06 * hop;
+      p.aL = 2.35 + .35 * w;
+      p.aR = 2.35 - .35 * w;
+    } else if (m === 2) {                // star jumps
+      const k = .5 - .5 * Math.cos(Math.PI * b);
+      p.y = -.28 * hop;
+      p.aL = p.aR = .3 + 2.3 * k;
+      p.lL = p.lR = .08 + .55 * k;
+    } else if (m === 3) {                // twist
+      p.x = .12 * s;
+      p.y = .08;
+      p.rot = .1 * s;
+      p.aL = 1.25 + .55 * s;
+      p.aR = 1.25 - .55 * s;
+      p.lL = .28 + .3 * s;
+      p.lR = .28 - .3 * s;
+    } else if (m === 4) {                // can-can kicks, arms out
+      const u = b % 2;
+      p.y = -.12 * hop;
+      p.aL = p.aR = 1.5;
+      p.lL = u < 1 ? .1 + 1.35 * Math.sin(Math.PI * u) : .1;
+      p.lR = u >= 1 ? .1 + 1.35 * Math.sin(Math.PI * (u - 1)) : .1;
+    } else if (b < 4) {                  // spin…
+      p.rot = TAU * smooth(b / 4);
+      p.aL = p.aR = 1.3;
+      p.y = -.1 * hop;
+    } else if (b < 6) {                  // …crouch…
+      const k = smooth((b - 4) / 1.2);
+      p.y = .22 * k;
+      p.aL = p.aR = .35 - .15 * k;
+      p.lL = p.lR = .2 + .25 * k;
+    } else {                             // …and jump
+      const u = (b - 6) / 2, arc = 4 * u * (1 - u);
+      p.y = .22 * (1 - smooth(u * 4)) - 1.15 * arc;
+      p.aL = p.aR = 2.4;
+      p.lL = p.lR = .2 + .35 * arc;
+    }
+    return p;
+  }
+
+  function finalPose(beat) {
+    const p = { ...REST };
+    p.y = -.05 * Math.abs(Math.sin(Math.PI * beat / 2));
+    p.aL = p.aR = 2.3;
+    p.lL = p.lR = .32;
+    return p;
+  }
+
+  /* ---------------- where everybody stands ---------------- */
+
+  let W = 0, H = 0, SW = 0, OX = 0, U = 1, VS = 1, TOP = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = ov.clientWidth || window.innerWidth;
+    H = ov.clientHeight || window.innerHeight;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    SW = Math.min(W, 500);
+    OX = (W - SW) / 2;
+    TOP = Math.max(146, H * .18);
+    U = Math.min(SW / 375, (H - TOP - 86) / 480);
+    VS = Math.min(1.25, (H - TOP - 86) / (480 * U));   // spread the rows out on tall screens
+  }
+
+  const at = (fx, y, d) => ({ x: OX + fx * SW, y: TOP + y * U * VS, d: d * U });
+
+  // Watching: leader big in the middle, the crew in two rows above.
+  function watchSpot(i) {
+    if (i < 0) return at(.5, 250, 122);
+    const top = Math.ceil(crew.length / 2);
+    return i < top ? at((i + .5) / top, 38, 46) : at((i - top + 1) / (crew.length - top + 1), 100, 46);
+  }
+
+  // Dancing: three rows of the crew, leader in front.
+  function danceSpot(i) {
+    if (i < 0) return at(.5, 300, 66);
+    const rows = [[.26, .5, .74], [.14, .38, .62, .86], [.14, .38, .62, .86]];
+    const ys = [28, 112, 204], ds = [42, 48, 54];
+    let k = i;
+    for (let r = 0; r < rows.length; r++) {
+      if (k < rows[r].length || r === rows.length - 1) return at(rows[r][k % rows[r].length], ys[r], ds[r]);
+      k -= rows[r].length;
+    }
+    return at(.5, 112, 48);
+  }
+
+  /* ---------------- drawing ---------------- */
+
+  function hat(r) {
+    const w = r * 1.2, h = r * .95;
+    g.save();
+    g.rotate(-.3);
+    g.translate(-r * .22, -r * .74);
+    g.fillStyle = '#d7263d';
+    g.beginPath();
+    g.moveTo(-w / 2, 0);
+    g.quadraticCurveTo(-w * .1, -h * 1.3, w * .56, -h * .52);
+    g.quadraticCurveTo(w * .22, -h * .5, w / 2, 0);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#fff8ec';
+    g.lineCap = 'round';
+    g.lineWidth = r * .3;
+    g.beginPath();
+    g.moveTo(-w / 2 + r * .1, 0);
+    g.lineTo(w / 2 - r * .1, 0);
+    g.stroke();
+    g.fillStyle = '#fff8ec';
+    g.beginPath();
+    g.arc(w * .58, -h * .5, r * .17, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+
+  // k = how much of the body has grown (0 = just a head, 1 = full stick figure).
+  function figure(person, spot, pose, k, color) {
+    const d = spot.d, r = d / 2;
+    g.save();
+    g.translate(spot.x + pose.x * d, spot.y + pose.y * d);
+    if (pose.rot) {
+      const pivot = k * d * .9;
+      g.translate(0, pivot);
+      g.rotate(pose.rot);
+      g.translate(0, -pivot);
+    }
+    if (k > .01) {
+      const T = d * .85 * k, A = d * .9 * k, L = d * .98 * k;
+      const neck = r * .9, sh = neck + T * .2, hip = neck + T;
+      const ends = [
+        [-Math.sin(pose.aL) * A, sh + Math.cos(pose.aL) * A],
+        [Math.sin(pose.aR) * A, sh + Math.cos(pose.aR) * A],
+        [-Math.sin(pose.lL) * L, hip + Math.cos(pose.lL) * L],
+        [Math.sin(pose.lR) * L, hip + Math.cos(pose.lR) * L],
+      ];
+      g.lineCap = 'round';
+      g.lineWidth = Math.max(2.5, d * .09);
+      g.strokeStyle = color;
+      g.beginPath();
+      g.moveTo(0, neck);
+      g.lineTo(0, hip);
+      ends.forEach(([ex, ey], i) => {
+        g.moveTo(0, i < 2 ? sh : hip);
+        g.lineTo(ex, ey);
+      });
+      g.stroke();
+      g.fillStyle = '#fff4dc';
+      ends.forEach(([ex, ey]) => {
+        g.beginPath();
+        g.arc(ex, ey, Math.max(2.5, d * .075), 0, TAU);
+        g.fill();
+      });
+    }
+    g.scale(pose.sx, pose.sy);
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+    g.fillStyle = '#fff4dc';
+    g.beginPath();
+    g.arc(0, 0, r * .9, 0, TAU);
+    g.fill();
+    const img = imgs[person.id];
+    if (img.complete && img.naturalWidth) {
+      g.save();
+      g.beginPath();
+      g.arc(0, 0, r * .84, 0, TAU);
+      g.clip();
+      g.drawImage(img, -r * .84, -r * .84, r * 1.68, r * 1.68);
+      g.restore();
+    }
+    hat(r);
+    g.restore();
+  }
+
+  function lights(beat) {
+    const pulse = .5 + .5 * Math.cos(TAU * beat);
+    const cols = ['215,38,61', '245,197,66', '47,163,107'];
+    cols.forEach((c, i) => {
+      const x = OX + SW * (.2 + .3 * i) + Math.sin(beat * .35 + i * 2) * SW * .14;
+      const y = TOP * .5;
+      const rad = SW * .62;
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, `rgba(${c},${(.16 + .1 * pulse).toFixed(3)})`);
+      grd.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = grd;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    });
+  }
+
+  /* ---------------- the show ---------------- */
+
+  let running = false, t0 = 0, lastBeat = -1, title = '', call = '', ended = false;
+
+  function setTitle(text) {
+    if (text === title) return;
+    title = text;
+    titleEl.textContent = text;
+    titleEl.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  }
+
+  function setCall(text) {
+    if (text === call) return;
+    call = text;
+    callEl.textContent = text;
+    if (text) callEl.animate([{ transform: 'scale(2.2) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.95) rotate(-4deg)', opacity: 1, offset: .6 }, { transform: 'scale(1) rotate(-4deg)', opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  }
+
+  // Things that happen once, on a beat.
+  function onBeat(n) {
+    if (n === BALLS) {
+      sfx('pop');
+      sfx('thud', 1);
+    }
+    if (n >= SHOW && n < END && n % 2 === 1) sfx('clap');
+    if (n === END) {
+      sfx('fanfare');
+      const app = window.APP || {};
+      if (app.flashFx) app.flashFx(.6);
+      if (app.burst) {
+        app.burst(W / 2, H * .4, 160, { power: 900 });
+        setTimeout(() => app.burst(0, H * .8, 80, { power: 1100, angle: -Math.PI / 3, spread: .9 }), 250);
+        setTimeout(() => app.burst(W, H * .8, 80, { power: 1100, angle: -Math.PI * 2 / 3, spread: .9 }), 400);
+      }
+    }
+    if (n === HOLD && !ended) {
+      ended = true;
+      endEl.classList.add('show');
+    }
+  }
+
+  function frame() {
+    if (!running) return;
+    const beat = (performance.now() - t0) / (BEAT * 1000);
+    const whole = Math.floor(beat);
+    if (beat >= 0) {
+      for (let n = Math.max(0, lastBeat + 1); n <= whole; n++) onBeat(n);
+      lastBeat = Math.max(lastBeat, whole);
+    }
+
+    if (beat < 0) { setTitle('Pronti?'); setCall(''); }
+    else if (beat < SHOW) { setTitle(`${leader.name} mostra i passi 👀`); setCall(BALL_CALLS[Math.floor(beat / 4)]); }
+    else if (beat < BALLS) { setTitle('Ora tutti insieme!'); setCall(BALL_CALLS[Math.floor((beat - SHOW) / 4)]); }
+    else if (beat < GROW) { setTitle('…e adesso con le gambe!'); setCall(''); }
+    else if (beat < END) { setTitle('Si balla! 💃🕺'); setCall(BODY_CALLS[Math.floor((beat - GROW) / 8)]); }
+    else { setTitle('Buon Natale! 🎄'); setCall(''); }
+
+    g.clearRect(0, 0, W, H);
+    lights(Math.max(0, beat));
+
+    const mix = smooth((beat - (SHOW - 1)) / 1.5);          // walk from watching spots to dancing spots
+    const grow = beat < BALLS ? 0 : clamp(1 - Math.pow(1 - clamp((beat - BALLS) / 2.5), 3) * (1 + 2.2 * clamp((beat - BALLS) / 2.5)));
+    const k = beat < BALLS ? 0 : (beat < GROW ? Math.max(0, grow) : 1);
+
+    const cast = crew.map((person, i) => ({ person, i })).concat([{ person: leader, i: -1 }]);
+    cast.forEach(({ person, i }, order) => {
+      const a = watchSpot(i), b = danceSpot(i);
+      const spot = { x: lerp(a.x, b.x, mix), y: lerp(a.y, b.y, mix), d: lerp(a.d, b.d, mix) };
+      const col = Math.round((spot.x - OX) / SW * 4);
+      let pose;
+      if (beat < 0) pose = { ...REST };
+      else if (beat < SHOW) {
+        pose = i < 0 ? ballMove(Math.floor(beat / 4), beat % 4) : { ...REST, y: -.09 * Math.abs(Math.sin(Math.PI * beat + i * .4)), rot: .08 * Math.sin(Math.PI * beat / 2 + i) };
+      } else if (beat < BALLS) pose = ballMove(Math.floor((beat - SHOW) / 4), (beat - SHOW) % 4);
+      else if (beat < GROW) pose = { ...REST, y: -.1 * Math.abs(Math.sin(Math.PI * beat)) };
+      else if (beat < END) pose = bodyMove(Math.floor((beat - GROW) / 8), (beat - GROW) % 8, col);
+      else pose = finalPose(beat + i);
+      figure(person, spot, pose, k, RING[(order + (i < 0 ? 0 : Math.floor(i / 4))) % RING.length]);
+    });
+
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    endEl.classList.remove('show');
+    ended = false;
+    lastBeat = -1;
+    title = call = '';
+    sfx('duck', false);
+    // Start on the next bar of the music, so the steps land on the beat.
+    const wait = sfx('nextBar') || 0;
+    t0 = performance.now() + (wait + BEAT * 4) * 1000;
+    if (!running) {
+      running = true;
+      requestAnimationFrame(frame);
+    }
+  }
+
+  function open() {
+    sfx('start');
+    sfx('music');
+    ov.hidden = false;
+    resize();
+    requestAnimationFrame(() => ov.classList.add('on'));
+    start();
+  }
+
+  function close() {
+    running = false;
+    ov.classList.remove('on');
+    setTimeout(() => { ov.hidden = true; }, 300);
+  }
+
+  // For checking a moment of the show: DANCE.seek(40) jumps to beat 40.
+  window.DANCE = { seek(beat) { lastBeat = Math.floor(beat) - 1; t0 = performance.now() - beat * BEAT * 1000; } };
+
+  btn.addEventListener('click', open);
+  document.getElementById('danceAgain').addEventListener('click', start);
+  document.getElementById('danceClose').addEventListener('click', close);
+  document.getElementById('danceX').addEventListener('click', close);
+  window.addEventListener('resize', () => { if (!ov.hidden) resize(); });
+})();

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -77,6 +77,7 @@
       <div class="btns">
         <button id="cta" type="button" class="btn primary" hidden>🎁 Scopri a chi fai il regalo</button>
         <button id="codeBtn" type="button" class="btn primary" hidden>🔑 Ho un codice</button>
+        <button id="danceBtn" type="button" class="btn ghost">💃 Guarda coreografia</button>
         <button id="replay" type="button" class="btn ghost">↻ Rivedi</button>
       </div>
     </footer>
@@ -108,6 +109,17 @@
         <button id="again" type="button" class="btn ghost">↻ Rivedi</button>
         <button id="close" type="button" class="btn primary">Torna agli elfi</button>
       </div>
+    </div>
+  </div>
+
+  <div id="dance" class="overlay" hidden>
+    <canvas aria-hidden="true"></canvas>
+    <p class="dance-title" aria-live="polite"></p>
+    <p class="dance-call" aria-hidden="true"></p>
+    <button type="button" id="danceX" class="code-x" aria-label="Chiudi">✕</button>
+    <div class="dance-end btns">
+      <button type="button" id="danceAgain" class="btn ghost">↻ Ancora</button>
+      <button type="button" id="danceClose" class="btn primary">Torna agli elfi</button>
     </div>
   </div>
 
@@ -169,9 +181,10 @@
     </symbol>
   </svg>
 
-  <script src="js/roster.js?v=8"></script>
-  <script src="js/draw.js?v=8"></script>
-  <script src="js/audio.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/roster.js?v=9"></script>
+  <script src="js/draw.js?v=9"></script>
+  <script src="js/audio.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
+  <script src="js/dance.js?v=9"></script>
 </body>
 </html>

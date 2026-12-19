@@ -263,6 +263,19 @@
       [60, 64, 67].forEach(n => tone('triangle', n, t, 1.4, .09, fx));
       shake(t, .4, fx, .6);
     },
+    clap() {
+      if (!ready()) return;
+      const t = ctx.currentTime;
+      shake(t, .2, fx, .09);
+      tone('triangle', 79, t, .05, .03, fx);
+    },
+    beat: BEAT,
+    // Seconds until the music starts its next bar (0 if no music is running).
+    nextBar() {
+      if (!ctx || !playing || ctx.state !== 'running') return 0;
+      const pos = (ctx.currentTime - loopStart) / BEAT;
+      return Math.max(0, (Math.ceil(pos / 4) * 4 - pos) * BEAT);
+    },
     debug: () => ({ state: ctx ? ctx.state : 'none', muted, playing, idx, events: events.length, seconds: total * BEAT }),
   };
 

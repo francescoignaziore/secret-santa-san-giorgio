@@ -9,7 +9,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --top: 150px;      /* garland + compact title */
-  --bar: 96px;       /* bottom bar */
+  --bar: 144px;      /* bottom bar: status line and two rows of buttons */
   --face: 84px;      /* set by JS */
   --cols: 3;         /* set by JS */
   --title-scale: .5;
@@ -410,7 +410,7 @@ canvas#confetti { z-index: 60; }
   color: rgba(255, 244, 220, .86);
   text-wrap: balance;
 }
-.btns { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: center; }
 .btn {
   appearance: none;
   border: 0;
@@ -651,6 +651,54 @@ canvas#confetti { z-index: 60; }
 }
 .hint-rest { opacity: 0; }
 .hint-tap { margin: 12px 0 0; font-size: 12px; font-weight: 500; opacity: .55; }
+
+/* ---------- dance ---------- */
+
+#dance {
+  z-index: 44;
+  display: block;
+  padding: 0;
+  background: radial-gradient(110% 70% at 50% 100%, #3d1450 0%, #170b29 55%, #05030a 100%);
+}
+#dance canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dance-title {
+  position: absolute;
+  top: calc(16px + var(--safe-top));
+  left: 56px;
+  right: 56px;
+  margin: 0;
+  text-align: center;
+  font-family: 'Permanent Marker', cursive;
+  font-size: min(6.4vw, 28px);
+  line-height: 1.1;
+  color: var(--gold);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .5);
+}
+.dance-call {
+  position: absolute;
+  top: calc(82px + var(--safe-top));
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: 'Bowlby One', Impact, sans-serif;
+  font-size: min(8.5vw, 40px);
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 0 .06em 0 var(--red), 0 .12em 0 rgba(0, 0, 0, .45);
+  transform: rotate(-4deg);
+}
+#dance .code-x { left: 8px; right: auto; top: calc(8px + var(--safe-top)); }
+.dance-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(22px + var(--safe-bottom));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+.dance-end.show { opacity: 1; pointer-events: auto; }
 
 /* ---------- code entry ---------- */
 
