@@ -215,9 +215,9 @@ canvas#confetti { z-index: 60; }
 .stamp-wrap { position: relative; margin-top: .5em; }
 .stamp {
   font-family: 'Permanent Marker', cursive;
-  font-size: min(7.2vw, 36px, 4.6vh);
+  font-size: min(6.3vw, 33px, 4.4vh);
   color: var(--gold);
-  padding: .12em .55em .16em;
+  padding: .12em .5em .16em;
   border: .1em solid var(--gold);
   border-radius: .35em;
   background: rgba(11, 31, 23, .72);
@@ -387,6 +387,27 @@ canvas#confetti { z-index: 60; }
 }
 [hidden] { display: none !important; }
 
+/* ---------- sound toggle ---------- */
+
+.sound {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  right: 10px;
+  z-index: 70;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 244, 220, .28);
+  border-radius: 50%;
+  background: rgba(5, 13, 10, .6);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.sound:active { transform: scale(.92); }
+
 /* ---------- flash ---------- */
 
 #flash {
@@ -500,8 +521,8 @@ canvas#confetti { z-index: 60; }
 #reveal.done .btns { pointer-events: auto; }
 .demo-badge {
   position: absolute;
-  top: calc(12px + var(--safe-top));
-  right: 12px;
+  top: calc(18px + var(--safe-top));
+  left: 14px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;

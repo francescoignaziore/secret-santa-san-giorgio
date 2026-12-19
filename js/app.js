@@ -15,6 +15,11 @@
   const PARTY = ['#d7263d', '#f5c542', '#2fa36b', '#fff4dc', '#5ec8ff'];
   const LS_KEY = 'sssg26.k';
 
+  // Sound is optional: the page works the same if audio is missing or blocked.
+  const sfx = (name, ...args) => {
+    try { if (window.SFX && window.SFX[name]) window.SFX[name](...args); } catch (e) { /* ignore */ }
+  };
+
   const stage = $('#stage');
   const bar = $('#bar');
   const statusEl = $('#status');
@@ -238,6 +243,7 @@
     ], { duration: 620, delay: i * 65, easing: 'cubic-bezier(.4,0,.7,1)' }));
     await sleep((letters.length - 1) * 65 + 390);
     shake(7);
+    sfx('thud', .7);
     await Promise.all(done);
   }
 
@@ -251,6 +257,7 @@
     ], { duration: 520, easing: 'cubic-bezier(.5,0,.9,.4)' });
     await sleep(286);
     shake(12);
+    sfx('thud', 1);
     const ring = document.createElement('div');
     ring.className = 'shock';
     $('.stamp-wrap').appendChild(ring);
@@ -260,7 +267,7 @@
     await done;
   }
 
-  async function land(li) {
+  async function land(li, k) {
     const done = anim(li, [
       { opacity: 1, transform: `translateY(-105vh) rotate(${rand(-30, 30)}deg)` },
       { opacity: 1, transform: 'translateY(0) rotate(0deg) scale(1.1,.86)', offset: .58 },
@@ -269,6 +276,7 @@
       { opacity: 1, transform: 'translateY(0) rotate(0deg) scale(1)' },
     ], { duration: 760, easing: 'cubic-bezier(.45,0,.75,1)' });
     await sleep(440);
+    sfx('land', k);
     const r = $('.ring', li).getBoundingClientRect();
     burst(r.left + r.width / 2, r.bottom, 9, { power: 190, spread: Math.PI, colors: ['#fff'], dots: true, life: .7, gravity: 320 });
     anim($('.hat', li), [
@@ -286,7 +294,7 @@
   async function rainFaces() {
     const elves = $$('.elf');
     const order = elves.map((_, i) => i).sort(() => Math.random() - .5);
-    await Promise.all(order.map((idx, k) => sleep(k * 140).then(() => land(elves[idx]))));
+    await Promise.all(order.map((idx, k) => sleep(k * 140).then(() => land(elves[idx], k))));
   }
 
   function wave() {
@@ -307,6 +315,7 @@
     $$('.bulb').forEach(b => b.classList.remove('on'));
     resetAnims();
     stage.dataset.phase = 'title';
+    sfx('music');
     await sleep(wasRoster ? 850 : 150);
 
     await dropWord($('.w1'));
@@ -321,6 +330,7 @@
     await rainFaces();
     lightsOn();
     wave();
+    sfx('pop');
     const [x] = centerOf(stage);
     burst(x, H * .3, 70, { power: 620 });
     await sleep(450);
@@ -472,6 +482,7 @@
     showFace('');
     rv.hidden = false;
     requestAnimationFrame(() => rv.classList.add('on'));
+    sfx('duck', true);
     await sleep(700);
 
     // Roulette: fast, then slower and slower.
@@ -487,6 +498,7 @@
       prev = p;
       showFace(p.id);
       wheelFace.animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 90 });
+      sfx('tick');
       await sleep(reduce ? 40 : steps[k]);
     }
     wheel.classList.remove('spinning');
@@ -495,6 +507,7 @@
     // Land.
     showFace(to.id);
     flashFx(.85);
+    sfx('fanfare');
     wheelFace.animate([
       { transform: 'scale(.86)' },
       { transform: 'scale(1.16)', offset: .5 },
@@ -531,6 +544,7 @@
     await sleep(1700);
     rv.classList.add('done');
     revealing = false;
+    sfx('duck', false);
   }
 
   function closeReveal() {
@@ -548,6 +562,7 @@
   gift.addEventListener('click', async () => {
     if (gift.classList.contains('opening')) return;
     gift.classList.add('opening');
+    sfx('start');
     await gift.animate([
       { transform: 'scale(1)' },
       { transform: 'scale(1.12,.84)' },
@@ -563,6 +578,7 @@
       { transform: 'scale(1.25)', opacity: 0 },
     ], { duration: 420, delay: 120, fill: 'forwards' });
     flashFx();
+    sfx('pop');
     const [x, y] = centerOf(gift);
     burst(x, y, 150, { power: 900 });
     await Promise.race([document.fonts ? document.fonts.ready : sleep(0), sleep(1200)]);
