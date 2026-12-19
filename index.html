@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0b1f17">
+  <title>Secret Santa — San Giorgio Version</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="hills" aria-hidden="true"></div>
+
+  <main id="stage" data-phase="start">
+    <div id="garland" aria-hidden="true"></div>
+
+    <section id="start">
+      <p class="year">Natale 2026</p>
+      <button id="gift" type="button" aria-label="Apri il regalo">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <ellipse cx="100" cy="188" rx="74" ry="9" fill="rgba(0,0,0,.35)"/>
+          <g class="gift-box">
+            <rect x="30" y="92" width="140" height="94" rx="9" fill="#d7263d"/>
+            <rect x="30" y="92" width="140" height="16" fill="rgba(0,0,0,.18)"/>
+            <rect x="87" y="92" width="26" height="94" fill="#f5c542"/>
+            <rect x="30" y="92" width="18" height="94" rx="9" fill="rgba(255,255,255,.12)"/>
+          </g>
+          <g class="gift-lid">
+            <rect x="21" y="66" width="158" height="32" rx="8" fill="#e8384f"/>
+            <rect x="85" y="66" width="30" height="32" fill="#f5c542"/>
+            <path d="M100 66 C 70 30 44 38 52 56 C 58 68 84 68 100 66 Z" fill="#f5c542"/>
+            <path d="M100 66 C 130 30 156 38 148 56 C 142 68 116 68 100 66 Z" fill="#f5c542"/>
+            <path d="M100 66 C 80 44 62 46 64 55 C 67 63 86 66 100 66 Z" fill="#d9a521"/>
+            <path d="M100 66 C 120 44 138 46 136 55 C 133 63 114 66 100 66 Z" fill="#d9a521"/>
+            <circle cx="100" cy="64" r="9" fill="#ffd964"/>
+          </g>
+        </svg>
+      </button>
+      <p class="hint">Tocca il regalo</p>
+    </section>
+
+    <header id="title" aria-label="Secret Santa, San Giorgio Version">
+      <h1>
+        <span class="w w1" data-text="SECRET"></span>
+        <span class="w w2" data-text="SANTA"></span>
+      </h1>
+      <div class="stamp-wrap"><div class="stamp">San Giorgio Version</div></div>
+    </header>
+
+    <section id="roster" aria-label="Chi partecipa">
+      <ul id="grid"></ul>
+    </section>
+
+    <footer id="bar">
+      <p id="status"></p>
+      <div class="btns">
+        <button id="cta" type="button" class="btn primary" hidden>🎁 Scopri a chi fai il regalo</button>
+        <button id="replay" type="button" class="btn ghost">↻ Rivedi</button>
+      </div>
+    </footer>
+  </main>
+
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="zoom" class="overlay" hidden>
+    <div class="zoom-card">
+      <div class="big-face"><img alt=""><svg class="hat"><use href="#hat"/></svg></div>
+      <p class="zoom-name"></p>
+      <p class="zoom-sub"></p>
+    </div>
+  </div>
+
+  <div id="reveal" class="overlay" hidden>
+    <div class="reveal-card">
+      <p class="hi"></p>
+      <p class="lead">fai il regalo a…</p>
+      <div class="wheel">
+        <div class="wheel-lights"></div>
+        <div class="wheel-face"></div>
+        <svg class="hat"><use href="#hat"/></svg>
+      </div>
+      <p class="who" aria-live="polite"></p>
+      <p class="shh">Acqua in bocca 🤫</p>
+      <div class="btns">
+        <button id="again" type="button" class="btn ghost">↻ Rivedi</button>
+        <button id="close" type="button" class="btn primary">Torna agli elfi</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="hat" viewBox="0 0 100 84">
+      <path d="M14 60 C 16 30 40 6 66 8 C 84 9 96 24 92 44 C 86 34 78 30 70 32 C 78 42 84 52 86 60 Z" fill="#d7263d"/>
+      <path d="M14 60 C 16 30 40 6 66 8 C 50 14 34 34 30 60 Z" fill="#a8182c" opacity=".55"/>
+      <rect x="6" y="54" width="88" height="20" rx="10" fill="#fff8ec"/>
+      <circle cx="91" cy="47" r="9.5" fill="#fff8ec"/>
+    </symbol>
+  </svg>
+
+  <script src="js/roster.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

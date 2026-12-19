@@ -1,0 +1,10 @@
+# Secret Santa — San Giorgio Version
+
+Phone-first animated Secret Santa page. Plain HTML, CSS and JavaScript, no build step.
+
+- `js/roster.js`: who is in. Set `signed: false` to grey someone out.
+- `faces/<id>.jpg`: one square photo per person.
+- `node tools/draw.mjs`: runs the draw without showing the result. It writes `js/draw.js`
+  (one encrypted result per person) and `private/links.txt` (personal links, never committed).
+  Re-running it replaces every link, so only do it before the links are sent.
+- `node tools/serve.mjs`: local preview on http://localhost:8765. Add `#demo` to the address to see a fake reveal.
