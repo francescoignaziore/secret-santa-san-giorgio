@@ -11,4 +11,4 @@ Phone-first animated Secret Santa page. Plain HTML, CSS and JavaScript, no build
   that person. After editing it run `node tools/draw.mjs --keep`: same draw, same links, new hints.
 - `node tools/serve.mjs`: local preview on http://localhost:8765. Add `#demo` to the address to see a fake reveal.
 
-After changing any file in `css/` or `js/`, raise the `?v=` number on the links in `index.html`. Phones keep old copies for a while, and a new page with an old script can stall the intro.
+After changing anything, raise the version in three places to the same number: the `?v=` links in `index.html`, `var V` at the top of `index.html`, and `version.json`. Phones keep old copies for about ten minutes; the page checks `version.json` and reloads itself when a newer version is out.
