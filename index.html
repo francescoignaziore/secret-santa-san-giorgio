@@ -12,7 +12,7 @@
   <script>
     // Phones keep a copy of this page for about ten minutes. If a newer version is out, load it now.
     (function () {
-      var V = 10;
+      var V = 11;
       fetch('version.json?' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
@@ -26,7 +26,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -94,7 +94,7 @@
       <div class="btns">
         <button id="cta" type="button" class="btn primary" hidden>🎁 Scopri a chi fai il regalo</button>
         <button id="codeBtn" type="button" class="btn primary" hidden>🔑 Ho un codice</button>
-        <button id="danceBtn" type="button" class="btn ghost">💃 Guarda coreografia</button>
+        <button id="danceBtn" type="button" class="btn ghost">💃 Balletto di Raffaella</button>
         <button id="replay" type="button" class="btn ghost">↻ Rivedi</button>
       </div>
     </footer>
@@ -198,10 +198,10 @@
     </symbol>
   </svg>
 
-  <script src="js/roster.js?v=10"></script>
-  <script src="js/draw.js?v=10"></script>
-  <script src="js/audio.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
-  <script src="js/dance.js?v=10"></script>
+  <script src="js/roster.js?v=11"></script>
+  <script src="js/draw.js?v=11"></script>
+  <script src="js/audio.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+  <script src="js/dance.js?v=11"></script>
 </body>
 </html>
