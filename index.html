@@ -12,7 +12,7 @@
   <script>
     // Phones keep a copy of this page for about ten minutes. If a newer version is out, load it now.
     (function () {
-      var V = 12;
+      var V = 13;
       fetch('version.json?' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
@@ -26,7 +26,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -134,10 +134,35 @@
     <p class="dance-title" aria-live="polite"></p>
     <p class="dance-call" aria-hidden="true"></p>
     <button type="button" id="danceX" class="code-x" aria-label="Chiudi">✕</button>
+    <div class="dance-game" hidden>
+      <p class="dance-hud" aria-live="polite"></p>
+      <div class="pads">
+        <button type="button" class="pad" data-pad="0" aria-label="Tasto rosso">🔔</button>
+        <button type="button" class="pad" data-pad="1" aria-label="Tasto giallo">⭐</button>
+        <button type="button" class="pad" data-pad="2" aria-label="Tasto verde">🎄</button>
+      </div>
+    </div>
+    <div class="oops" hidden>
+      <p class="oops-a">Hai sbagliato</p>
+      <p class="oops-b" aria-label="scema"></p>
+      <p class="oops-c">Riprova per avere il certificato</p>
+    </div>
+    <div class="cert" hidden>
+      <p class="cert-kicker">Accademia di danza natalizia</p>
+      <h2 class="cert-title">Certificato di Ballo</h2>
+      <p class="cert-school"></p>
+      <p class="cert-body">Si certifica che <b class="cert-name"></b> ha ballato tutto il balletto senza sbagliare un passo.</p>
+      <p class="cert-meta"></p>
+      <div class="cert-foot">
+        <span class="cert-sign"></span>
+        <img class="cert-seal" alt="">
+      </div>
+    </div>
     <div class="dance-end btns">
       <button type="button" id="danceAgain" class="btn ghost">↻ Ancora</button>
       <button type="button" id="danceClose" class="btn primary">Torna agli elfi</button>
     </div>
+    <button type="button" id="danceMode" class="linkbtn dance-mode"></button>
   </div>
 
   <div id="code" class="overlay" hidden>
@@ -198,10 +223,10 @@
     </symbol>
   </svg>
 
-  <script src="js/roster.js?v=12"></script>
-  <script src="js/draw.js?v=12"></script>
-  <script src="js/audio.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
-  <script src="js/dance.js?v=12"></script>
+  <script src="js/roster.js?v=13"></script>
+  <script src="js/draw.js?v=13"></script>
+  <script src="js/audio.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
+  <script src="js/dance.js?v=13"></script>
 </body>
 </html>

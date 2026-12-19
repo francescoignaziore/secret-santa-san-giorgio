@@ -138,6 +138,7 @@
   /* ---------------- where everybody stands ---------------- */
 
   let W = 0, H = 0, SW = 0, OX = 0, U = 1, VS = 1, TOP = 0;
+  let game = true, ended = false;   // game: tap the pads to keep the dance going
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -149,8 +150,9 @@
     SW = Math.min(W, 500);
     OX = (W - SW) / 2;
     TOP = Math.max(146, H * .18);
-    U = Math.min(SW / 375, (H - TOP - 86) / 480);
-    VS = Math.min(1.25, (H - TOP - 86) / (480 * U));   // spread the rows out on tall screens
+    const below = game && !ended ? 156 : 86;           // room for the game pads, or just the buttons
+    U = Math.min(SW / 375, (H - TOP - below) / 480);
+    VS = Math.min(1.25, (H - TOP - below) / (480 * U));   // spread the rows out on tall screens
   }
 
   const at = (fx, y, d) => ({ x: OX + fx * SW, y: TOP + y * U * VS, d: d * U });
@@ -300,7 +302,7 @@
 
   /* ---------------- the show ---------------- */
 
-  let running = false, t0 = 0, lastBeat = -1, title = '', call = '', ended = false;
+  let running = false, t0 = 0, lastBeat = -1, title = '', call = '';
 
   const GOLD = ['#f5c542', '#ffd964', '#fff4dc'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -418,6 +420,174 @@
     if (text) callEl.animate([{ transform: 'scale(2.2) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.95) rotate(-4deg)', opacity: 1, offset: .6 }, { transform: 'scale(1) rotate(-4deg)', opacity: 1 }], { duration: 300, easing: 'ease-out' });
   }
 
+  /* ---------------- the game: tap the pad that lights up; one wrong step and the dance starts over ---------------- */
+
+  const gameEl = ov.querySelector('.dance-game');
+  const hudEl = ov.querySelector('.dance-hud');
+  const modeEl = document.getElementById('danceMode');
+  const oopsEl = ov.querySelector('.oops');
+  const certEl = ov.querySelector('.cert');
+  const pads = [...ov.querySelectorAll('.pad')];
+  const LEADER_FULL = leader.id === 'raffaella' ? 'Raffaella Castelli' : leader.name;
+  const FAIL_SECONDS = 3.2;
+  let cues = null, cueAt = 0, tries = 1, failing = 0, failBeat = 0, won = false, auto = false;
+
+  // The pattern is made once and stays the same on every retry, so it can be learned like a routine.
+  function buildCues() {
+    const list = [];
+    let prev = -1;
+    const add = (beat, len, pad) => {
+      if (pad == null) do { pad = Math.floor(Math.random() * 3); } while (pad === prev);
+      prev = pad;
+      list.push({ beat, len, pad, on: false });
+    };
+    for (let b = SHOW; b < BALLS; b += 4) add(b, 3.4);            // warm-up while everybody bounces
+    for (let b = GROW; b < GROW + 24; b += 4) add(b, 3.4);        // first three moves: slow
+    const sweep = [0, 1, 2, 1];
+    for (let b = GROW + 24, n = 0; b < END; b += 2, n++) add(b, 1.85, sweep[n % 4]);   // last three: fast, left to right and back
+    return list;
+  }
+
+  function paintPads(lit, soon) {
+    pads.forEach((p, i) => {
+      p.classList.toggle('lit', i === lit);
+      p.classList.toggle('soon', i === soon && i !== lit);
+    });
+  }
+
+  function hud(text) {
+    hudEl.textContent = text || `${cueAt} / ${cues.length} · tentativo ${tries}`;
+  }
+
+  function resetCues() {
+    if (!cues) cues = buildCues();
+    cues.forEach(c => { c.on = false; });
+    cueAt = 0;
+    won = false;
+    paintPads(-1, -1);
+  }
+
+  function hit(p) {
+    cueAt++;
+    pads[p].classList.remove('ok');
+    void pads[p].offsetWidth;
+    pads[p].classList.add('ok');
+    sfx('land', cueAt);
+    const r = pads[p].getBoundingClientRect();
+    if (fx().burst) fx().burst(r.left + r.width / 2, r.top, 10, { power: 260, colors: GOLD, spread: 1.6 });
+    hud(cueAt === cues.length ? 'Tutti presi! 🔥' : '');
+  }
+
+  function fail(p) {
+    failing = performance.now();
+    failBeat = (failing - t0) / (BEAT * 1000);
+    paintPads(-1, -1);
+    if (p != null) {
+      pads[p].classList.remove('bad');
+      void pads[p].offsetWidth;
+      pads[p].classList.add('bad');
+    }
+    sfx('buzz');
+    hud('');
+    setTitle('');
+    setCall('');
+    if (!reduce) {
+      ov.animate([
+        { transform: 'translate(0,0)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-9px,5px)' },
+        { transform: 'translate(6px,3px)' }, { transform: 'translate(0,0)' },
+      ], { duration: 320, easing: 'ease-out' });
+    }
+
+    // "Hai sbagliato" … "SCEMA" slams in letter by letter … "Riprova per avere il certificato".
+    const word = oopsEl.querySelector('.oops-b');
+    word.classList.remove('jelly');
+    word.innerHTML = '';
+    oopsEl.hidden = false;
+    oopsEl.querySelector('.oops-a').animate([{ transform: 'translateY(-60px) scale(.6)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1.3)', fill: 'both' });
+    [...'SCEMA'].forEach((c, i) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.style.setProperty('--i', i);
+      s.textContent = c;
+      word.appendChild(s);
+      s.animate([
+        { transform: `scale(5) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 },
+        { transform: 'scale(.8) rotate(0deg)', opacity: 1, offset: .6 },
+        { transform: 'scale(1.15) rotate(0deg)', opacity: 1, offset: .8 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1 },
+      ], { duration: 360, delay: 350 + i * 110, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'both' });
+      setTimeout(() => { if (failing) sfx('thud', .55 + i * .1); }, 350 + i * 110 + 200);
+    });
+    setTimeout(() => { if (failing) word.classList.add('jelly'); }, 350 + 5 * 110 + 380);
+    oopsEl.querySelector('.oops-c').animate([{ transform: 'translateY(20px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 350, delay: 1350, easing: 'ease-out', fill: 'both' });
+  }
+
+  function tap(p) {
+    if (!game || won || failing || entering || !running || ended) return;
+    const c = cues[cueAt];
+    const beat = (performance.now() - t0) / (BEAT * 1000);
+    if (!c || beat < c.beat - .7) return;        // nothing asked for yet
+    if (p === c.pad) hit(p);
+    else fail(p);
+  }
+
+  function gameStep(beat) {
+    if (!game || won || failing) return;
+    if (beat < 0) { paintPads(-1, -1); hud('Pronti?'); return; }
+    if (beat < SHOW) {                           // demo: the pads light up by themselves
+      const lit = beat >= 4 && beat % 4 < 2 ? Math.floor(beat / 4) - 1 : -1;
+      paintPads(lit, -1);
+      hud('Guarda… poi tocca il tasto che si accende!');
+      return;
+    }
+    const c = cues[cueAt];
+    if (!c) { paintPads(-1, -1); return; }
+    const lit = beat >= c.beat;
+    if (lit && !c.on) {
+      c.on = true;
+      sfx('tick');
+      if (!hudEl.textContent.trim() || /Guarda|Pronti/.test(hudEl.textContent)) hud('');
+    }
+    if (beat > c.beat + c.len) { fail(); return; }
+    const next = cues[cueAt + 1];
+    const soon = !lit ? (beat >= c.beat - 2 ? c.pad : -1) : (next && beat >= next.beat - 2 ? next.pad : -1);
+    paintPads(lit ? c.pad : -1, soon);
+    if (auto && lit && beat >= c.beat + .3) hit(c.pad);
+  }
+
+  function showCert() {
+    const who = (fx().player && fx().player()) || 'questo elfo coraggioso';
+    certEl.querySelector('.cert-school').textContent = LEADER_FULL;
+    certEl.querySelector('.cert-sign').textContent = LEADER_FULL;
+    certEl.querySelector('.cert-seal').src = `faces/${leader.id}.jpg`;
+    certEl.querySelector('.cert-name').textContent = who;
+    certEl.querySelector('.cert-meta').textContent = `Natale 2026 · ${tries === 1 ? 'al primo colpo!' : `al tentativo n° ${tries}`}`;
+    certEl.hidden = false;
+    certEl.animate([
+      { transform: 'translate(-50%, -150%) rotate(-24deg) scale(.4)', opacity: 0 },
+      { transform: 'translate(-50%, -46%) rotate(3deg) scale(1.05)', opacity: 1, offset: .7 },
+      { transform: 'translate(-50%, -50%) rotate(-2deg) scale(1)', opacity: 1 },
+    ], { duration: 650, easing: 'cubic-bezier(.3,0,.4,1)' });
+    certEl.querySelector('.cert-seal').animate([
+      { transform: 'scale(3) rotate(-30deg)', opacity: 0 },
+      { transform: 'scale(.9) rotate(4deg)', opacity: 1, offset: .7 },
+      { transform: 'scale(1) rotate(0deg)', opacity: 1 },
+    ], { duration: 380, delay: 620, easing: 'ease-in', fill: 'both' });
+    setTimeout(() => {
+      if (certEl.hidden) return;
+      sfx('thud', .9);
+      sfx('fanfare');
+      const r = certEl.getBoundingClientRect();
+      if (fx().burst) fx().burst(r.left + r.width / 2, r.top + r.height / 2, 120, { power: 800, colors: GOLD });
+    }, 900);
+  }
+
+  function setMode(on) {
+    game = on;
+    gameEl.hidden = !on;
+    modeEl.textContent = on ? '👀 Solo guardare' : '🎮 Gioca per il certificato';
+  }
+
   // Things that happen once, on a beat.
   function onBeat(n) {
     if (n === BALLS) {
@@ -426,6 +596,8 @@
     }
     if (n >= SHOW && n < END && n % 2 === 1) sfx('clap');
     if (n === END) {
+      if (game && cues && cueAt === cues.length) won = true;
+      paintPads(-1, -1);
       sfx('fanfare');
       const app = window.APP || {};
       if (app.flashFx) app.flashFx(.6);
@@ -435,9 +607,11 @@
         setTimeout(() => app.burst(W, H * .8, 80, { power: 1100, angle: -Math.PI * 2 / 3, spread: .9 }), 400);
       }
     }
-    if (n === HOLD && !ended) {
+    if (n === (won ? END + 5 : HOLD) && !ended) {
       ended = true;
+      gameEl.hidden = true;
       endEl.classList.add('show');
+      if (won) showCert();
     }
   }
 
@@ -445,6 +619,24 @@
     if (!running) return;
     if (entering) {
       drawEntrance((performance.now() - e0) / 1000);
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (failing) {                               // wrong step: everybody topples, then the dance starts over
+      const u = (performance.now() - failing) / 1000;
+      const topple = smooth(u / .45);
+      scene(failBeat, topple);
+      g.fillStyle = `rgba(8,4,14,${(.62 * topple).toFixed(3)})`;   // dim the stage so the words read
+      g.fillRect(0, 0, W, H);
+      if (u >= FAIL_SECONDS) {
+        failing = 0;
+        oopsEl.hidden = true;
+        tries++;
+        lastBeat = -1;
+        title = call = '';
+        resetCues();
+        beginBeats();
+      }
       requestAnimationFrame(frame);
       return;
     }
@@ -460,8 +652,15 @@
     else if (beat < BALLS) { setTitle('Ora tutti insieme!'); setCall(BALL_CALLS[Math.floor((beat - SHOW) / 4)]); }
     else if (beat < GROW) { setTitle('…e adesso con le gambe!'); setCall(''); }
     else if (beat < END) { setTitle('Si balla! 💃🕺'); setCall(BODY_CALLS[Math.floor((beat - GROW) / 8)]); }
-    else { setTitle('Buon Natale! 🎄'); setCall(''); }
+    else { setTitle(won ? 'Perfetto! 🏆' : 'Buon Natale! 🎄'); setCall(''); }
 
+    gameStep(beat);
+    scene(beat, 0);
+    requestAnimationFrame(frame);
+  }
+
+  // Draws everybody at a given beat. topple (0..1) tips them over after a wrong step.
+  function scene(beat, topple) {
     g.clearRect(0, 0, W, H);
     lights(Math.max(0, beat));
 
@@ -483,15 +682,27 @@
       else if (beat < GROW) pose = { ...REST, y: -.1 * Math.abs(Math.sin(Math.PI * beat)) };
       else if (beat < END) pose = bodyMove(Math.floor((beat - GROW) / 8), (beat - GROW) % 8, col);
       else pose = finalPose(beat + i);
+      if (topple > 0) {                          // fall over sideways, alternating left and right
+        const side = (order % 2 ? 1 : -1);
+        pose.rot = (pose.rot || 0) + side * 1.45 * topple;
+        pose.y += .3 * topple;
+        pose.x += side * .25 * topple;
+      }
       figure(person, spot, pose, k, colorOf(person, i));
     });
-
-    requestAnimationFrame(frame);
   }
 
   function start(withEntrance) {
     endEl.classList.remove('show');
     ended = false;
+    failing = 0;
+    tries = 1;
+    oopsEl.hidden = true;
+    certEl.hidden = true;
+    resetCues();
+    setMode(game);
+    hud(game ? ' ' : '');
+    resize();
     lastBeat = -1;
     title = call = '';
     titleEl.textContent = callEl.textContent = '';
@@ -523,18 +734,28 @@
 
   function close() {
     running = false;
+    failing = 0;
     ov.classList.remove('on');
     setTimeout(() => { ov.hidden = true; }, 300);
   }
 
-  // For checking a moment of the show: DANCE.seek(40) jumps to beat 40.
-  // DANCE.enter(1.2) jumps to 1.2 s into the entrance.
+  // For checking a moment of the show: DANCE.seek(40) jumps to beat 40,
+  // DANCE.enter(1.2) jumps to 1.2 s into the entrance, DANCE.auto(true) plays the pads by itself.
   window.DANCE = {
-    seek(beat) { entering = false; lastBeat = Math.floor(beat) - 1; t0 = performance.now() - beat * BEAT * 1000; },
+    seek(beat) {
+      entering = false;
+      lastBeat = Math.floor(beat) - 1;
+      t0 = performance.now() - beat * BEAT * 1000;
+      if (cues) { cueAt = cues.findIndex(c => c.beat >= beat); if (cueAt < 0) cueAt = cues.length; }
+    },
     enter(seconds) { entering = true; e0 = performance.now() - seconds * 1000; },
+    auto(on) { auto = on; },
+    state: () => ({ game, cueAt, cues: cues ? cues.length : 0, tries, failing: !!failing, won, ended }),
   };
 
   btn.addEventListener('click', open);
+  pads.forEach((p, i) => p.addEventListener('pointerdown', e => { e.preventDefault(); tap(i); }));
+  modeEl.addEventListener('click', () => { setMode(!game); start(false); });
   document.getElementById('danceAgain').addEventListener('click', () => start(false));
   document.getElementById('danceClose').addEventListener('click', close);
   document.getElementById('danceX').addEventListener('click', close);

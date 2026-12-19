@@ -269,6 +269,18 @@
       shake(t, .2, fx, .09);
       tone('triangle', 79, t, .05, .03, fx);
     },
+    buzz() {
+      if (!ready()) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(62, t + .45);
+      o.connect(env(fx, t, .16, .5, .01));
+      o.start(t);
+      o.stop(t + .55);
+      shake(t, .1, fx, .12);
+    },
     beat: BEAT,
     // Seconds until the music starts its next bar (0 if no music is running).
     nextBar() {

@@ -155,7 +155,7 @@
   }
 
   // Shared with js/dance.js.
-  window.APP = { burst, flashFx };
+  window.APP = { burst, flashFx, player: () => (me && !demo ? me.name : '') };
 
   const centerOf = el => {
     const r = el.getBoundingClientRect();
