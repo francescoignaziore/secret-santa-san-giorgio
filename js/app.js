@@ -431,7 +431,7 @@
   /* Personal link: the token in the URL unlocks one person's result     */
   /* ------------------------------------------------------------------ */
 
-  let me = null, to = null, demo = false;
+  let me = null, to = null, hint = '', demo = false;
 
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
@@ -451,53 +451,129 @@
     return null;
   }
 
-  async function resolveToken() {
-    me = to = null;
-    demo = false;
-    let token = (location.hash || '').slice(1).trim().toLowerCase();
-    if (token === 'demo') {
+  const DEMO_HINT = 'Esempio: qui l’elfo ti porta un’idea regalo.';
+  // Codes are typed by hand: ignore case, spaces and dashes.
+  const norm = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  // Tries a code. Changes who "me" is only if the code is good.
+  async function identify(raw, remember = true) {
+    const token = norm(raw);
+    if (!token) return 'bad';
+    if (token === 'DEMO') {
       demo = true;
       me = ROSTER[0];
       to = pick(ROSTER.slice(1));
+      hint = DEMO_HINT;
       return 'ok';
     }
-    let stored = false;
-    if (!token) {
-      try { token = localStorage.getItem(LS_KEY) || ''; } catch (e) { token = ''; }
-      stored = true;
-    }
-    if (!token) return 'none';
     let res = null;
     if (DRAW && window.crypto && crypto.subtle) {
       try { res = await unlock(token); } catch (e) { res = null; }
     }
-    if (!res || !byId[res.g] || !byId[res.r]) {
-      if (stored) {
-        try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
-        return 'none';
-      }
-      return 'bad';
-    }
+    if (!res || !byId[res.g] || !byId[res.r]) return 'bad';
+    demo = false;
     me = byId[res.g];
     to = byId[res.r];
-    try { localStorage.setItem(LS_KEY, token); } catch (e) { /* ignore */ }
+    hint = typeof res.h === 'string' ? res.h : '';
+    if (remember) {
+      try { localStorage.setItem(LS_KEY, token); } catch (e) { /* ignore */ }
+    }
     return 'ok';
   }
+
+  // On load: a code in the address wins, else the one this phone used before.
+  async function resolveToken() {
+    me = to = null;
+    hint = '';
+    demo = false;
+    const fromLink = norm((location.hash || '').slice(1));
+    if (fromLink) return identify(fromLink);
+    let stored = '';
+    try { stored = localStorage.getItem(LS_KEY) || ''; } catch (e) { stored = ''; }
+    if (!stored) return 'none';
+    if (await identify(stored, false) === 'ok') return 'ok';
+    try { localStorage.setItem(LS_KEY, ''); } catch (e) { /* ignore */ }
+    return 'none';
+  }
+
+  const codeBtn = $('#codeBtn');
 
   function applyMode(mode) {
     const signed = ROSTER.filter(p => p.signed !== false).length;
     $$('.elf').forEach(li => li.classList.toggle('me', !!me && !demo && li.dataset.id === me.id));
     cta.hidden = mode !== 'ok';
+    codeBtn.hidden = mode === 'ok' || !DRAW;
+    statusEl.textContent = '';
     if (mode === 'ok') {
-      statusEl.textContent = demo ? 'Modalità demo: estrazione finta, solo per vedere l’effetto.' : `Ciao ${me.name}! Il tuo regalo ti aspetta 👇`;
+      statusEl.append(demo ? 'Modalità demo: estrazione finta. ' : `Ciao ${me.name}! Il tuo regalo ti aspetta 👇 `);
+      const other = document.createElement('button');
+      other.type = 'button';
+      other.className = 'linkbtn';
+      other.textContent = demo ? 'Inserisci il tuo codice' : 'Non sei tu?';
+      other.addEventListener('click', openCode);
+      statusEl.append(other);
     } else if (mode === 'bad') {
-      statusEl.textContent = 'Link non valido 😬 Chiedi a Francesco quello giusto.';
+      statusEl.textContent = 'Codice non valido 😬 Riprova o chiedi a Francesco.';
     } else if (DRAW) {
-      statusEl.textContent = `${signed} elfi a bordo, estrazione fatta! 🎁 Apri il tuo link personale per scoprire a chi fai il regalo.`;
+      statusEl.textContent = `${signed} elfi a bordo, estrazione fatta! 🎁 Scrivi il codice che ti è arrivato e scopri la persona.`;
     } else {
       statusEl.textContent = `${signed} elfi a bordo. Estrazione in arrivo…`;
     }
   }
+
+  /* ------------------------------------------------------------------ */
+  /* Code entry                                                          */
+  /* ------------------------------------------------------------------ */
+
+  const codeOv = $('#code');
+  const codeInput = $('#codeInput');
+  const codeErr = $('#codeErr');
+  const codeGo = $('#codeGo');
+  let checking = false;
+
+  function openCode() {
+    codeInput.value = '';
+    codeErr.textContent = '';
+    codeOv.hidden = false;
+    requestAnimationFrame(() => codeOv.classList.add('on'));
+    $('.code-card', codeOv).animate([
+      { transform: 'translateY(-40px) scale(.9)', opacity: 0 },
+      { transform: 'translateY(0) scale(1)', opacity: 1 },
+    ], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    codeInput.focus();
+  }
+
+  function closeCode() {
+    codeInput.blur();
+    codeOv.classList.remove('on');
+    setTimeout(() => { codeOv.hidden = true; }, 300);
+  }
+
+  $('#codeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (checking) return;
+    checking = true;
+    codeErr.textContent = '';
+    codeGo.textContent = 'Controllo…';
+    const mode = await identify(codeInput.value);
+    checking = false;
+    codeGo.textContent = 'Scopri la persona';
+    if (mode !== 'ok') {
+      codeErr.textContent = 'Codice non valido 😬 Riprova.';
+      $('.code-card', codeOv).animate([
+        { transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(9px)' },
+        { transform: 'translateX(-6px)' }, { transform: 'translateX(0)' },
+      ], { duration: 320 });
+      codeInput.select();
+      return;
+    }
+    applyMode('ok');
+    closeCode();
+    await sleep(320);
+    playReveal();
+  });
+  $('#codeClose').addEventListener('click', closeCode);
+  codeBtn.addEventListener('click', openCode);
 
   /* ------------------------------------------------------------------ */
   /* Reveal                                                              */
@@ -538,10 +614,9 @@
     rv.classList.remove('done');
     $('.hi', rv).textContent = `Ciao ${me.name}!`;
     who.textContent = '';
-    const hat = $('.hat', wheel), shh = $('.shh', rv), btns = $('.btns', rv);
-    hat.getAnimations().forEach(a => a.cancel());
-    shh.getAnimations().forEach(a => a.cancel());
-    btns.getAnimations().forEach(a => a.cancel());
+    const hat = $('.hat', wheel), shh = $('.shh', rv), btns = $('.btns', rv), hintBtn = $('#hintBtn');
+    [hat, shh, btns, hintBtn].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    hintBtn.hidden = !hint;
     showFace('');
     rv.hidden = false;
     requestAnimationFrame(() => rv.classList.add('on'));
@@ -603,11 +678,83 @@
       ], { duration: 420, delay: 300 + i * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
     });
     shh.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 400, delay: 1300, fill: 'both' });
+    hintBtn.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.08)', offset: .7 }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, delay: 1500, fill: 'both' });
     btns.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1700, fill: 'both' });
     await sleep(1700);
     rv.classList.add('done');
     revealing = false;
     sfx('duck', false);
+  }
+
+  /* The gift hint for the person you drew, delivered by an elf. It travels inside the
+     encrypted result, so only whoever drew that person can read it. */
+
+  const hintOv = $('#hint');
+  const GOLD = ['#f5c542', '#ffd964', '#fff4dc'];
+  let hintBusy = false;
+
+  async function openHint() {
+    if (!hint || !to || hintBusy) return;
+    hintBusy = true;
+    const wrap = $('.hint-wrap', hintOv), elf = $('.elfo', hintOv), card = $('.hint-card', hintOv);
+    const typed = $('.hint-typed', hintOv), rest = $('.hint-rest', hintOv);
+    const isOpen = () => hintOv.classList.contains('on');
+    $('.hint-for', hintOv).textContent = `Suggerimento per ${to.name}`;
+    typed.textContent = '';
+    rest.textContent = hint;   // invisible, but keeps the card at its final size while the text types
+    hintOv.hidden = false;
+    hintOv.classList.add('on');
+    const peek = `calc(100% - ${Math.round(elf.getBoundingClientRect().height * .62)}px)`;
+
+    // 1. The elf peeks over the bottom edge and looks around.
+    await wrap.animate([{ transform: 'translateY(110%)' }, { transform: `translateY(${peek})` }],
+      { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' }).finished.catch(() => {});
+    sfx('land', 2);
+    await elf.animate([
+      { transform: 'rotate(0deg)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' },
+      { transform: 'rotate(-8deg)' }, { transform: 'rotate(0deg)' },
+    ], { duration: 700, easing: 'ease-in-out' }).finished.catch(() => {});
+
+    // 2. It jumps up, holding the note.
+    if (isOpen()) {
+      sfx('pop');
+      card.animate([
+        { transform: 'rotate(-9deg) scale(.86)' },
+        { transform: 'rotate(3deg) scale(1.03)', offset: .6 },
+        { transform: 'rotate(-1.2deg) scale(1)' },
+      ], { duration: 620, easing: 'ease-out' });
+      await wrap.animate([
+        { transform: `translateY(${peek})` },
+        { transform: 'translateY(-7%)', offset: .55 },
+        { transform: 'translateY(2%)', offset: .8 },
+        { transform: 'translateY(0)' },
+      ], { duration: 620, easing: 'cubic-bezier(.3,0,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+    }
+    if (isOpen()) {
+      const r = card.getBoundingClientRect();
+      burst(r.left + 24, r.top, 24, { power: 380, colors: GOLD, spread: 1.6, angle: -Math.PI * .62 });
+      burst(r.right - 24, r.top, 24, { power: 380, colors: GOLD, spread: 1.6, angle: -Math.PI * .38 });
+    }
+
+    // 3. The hint writes itself.
+    for (let i = 1; i <= hint.length && isOpen(); i++) {
+      typed.textContent = hint.slice(0, i);
+      rest.textContent = hint.slice(i);
+      if (i % 3 === 0) sfx('tick');
+      await sleep(reduce ? 0 : 26);
+    }
+    hintBusy = false;
+  }
+
+  function closeHint() {
+    if (!hintOv.classList.contains('on')) return;
+    hintOv.classList.remove('on');
+    const wrap = $('.hint-wrap', hintOv);
+    wrap.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(110%)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' })
+      .finished.catch(() => {}).then(() => {
+        hintOv.hidden = true;
+        wrap.getAnimations().forEach(a => a.cancel());
+      });
   }
 
   function closeReveal() {
@@ -653,6 +800,8 @@
   cta.addEventListener('click', playReveal);
   $('#again').addEventListener('click', playReveal);
   $('#close').addEventListener('click', closeReveal);
+  $('#hintBtn').addEventListener('click', openHint);
+  hintOv.addEventListener('click', closeHint);
 
   buildTitle();
   buildSeal();

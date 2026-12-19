@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -76,6 +76,7 @@
       <p id="status"></p>
       <div class="btns">
         <button id="cta" type="button" class="btn primary" hidden>🎁 Scopri a chi fai il regalo</button>
+        <button id="codeBtn" type="button" class="btn primary" hidden>🔑 Ho un codice</button>
         <button id="replay" type="button" class="btn ghost">↻ Rivedi</button>
       </div>
     </footer>
@@ -94,7 +95,7 @@
   <div id="reveal" class="overlay" hidden>
     <div class="reveal-card">
       <p class="hi"></p>
-      <p class="lead">fai il regalo a…</p>
+      <p class="lead">la persona che ti è stata assegnata è…</p>
       <div class="wheel">
         <div class="wheel-lights"></div>
         <div class="wheel-face"></div>
@@ -102,9 +103,55 @@
       </div>
       <p class="who" aria-live="polite"></p>
       <p class="shh">Acqua in bocca 🤫</p>
+      <button id="hintBtn" type="button" class="btn hintbtn" hidden>🧝 Un suggerimento?</button>
       <div class="btns">
         <button id="again" type="button" class="btn ghost">↻ Rivedi</button>
         <button id="close" type="button" class="btn primary">Torna agli elfi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="code" class="overlay" hidden>
+    <form id="codeForm" class="code-card" autocomplete="off" novalidate>
+      <button type="button" id="codeClose" class="code-x" aria-label="Chiudi">✕</button>
+      <p class="code-title">Scrivi il codice che ti è arrivato</p>
+      <p class="code-sub">e scopri la persona 🎁</p>
+      <input id="codeInput" name="codice" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" placeholder="XXXX-XXXX" aria-label="Codice">
+      <p id="codeErr" class="code-err" role="alert"></p>
+      <button type="submit" id="codeGo" class="btn primary">Scopri la persona</button>
+    </form>
+  </div>
+
+  <div id="hint" class="overlay" hidden>
+    <div class="hint-wrap">
+      <svg class="elfo" viewBox="0 0 200 170" aria-hidden="true">
+        <path d="M52 112 L18 92 L46 134 Z" fill="#f2bd8f"/>
+        <path d="M148 112 L182 92 L154 134 Z" fill="#f2bd8f"/>
+        <ellipse cx="100" cy="122" rx="54" ry="46" fill="#f8cfa6"/>
+        <g class="elf-hat">
+          <path d="M46 92 C 54 40 92 8 130 12 C 152 15 168 34 172 56 C 156 44 142 46 134 54 C 144 66 150 80 154 92 Z" fill="#2fa36b"/>
+          <path d="M46 92 C 54 40 92 8 130 12 C 100 22 74 52 66 92 Z" fill="#1f7a50" opacity=".6"/>
+          <path d="M40 84 h120 a10 10 0 0 1 0 20 l-10 8 -10 -8 -10 8 -10 -8 -10 8 -10 -8 -10 8 -10 -8 -10 8 -10 -8 -10 8 -10 -8 a10 10 0 0 1 0 -20 Z" fill="#d7263d"/>
+          <circle cx="174" cy="60" r="9" fill="#f5c542"/>
+          <circle cx="174" cy="63" r="2.2" fill="#8a5a00"/>
+        </g>
+        <g class="elf-eyes">
+          <circle cx="80" cy="126" r="5.5" fill="#2a1c12"/>
+          <circle cx="120" cy="126" r="5.5" fill="#2a1c12"/>
+          <circle cx="82" cy="124" r="1.8" fill="#fff"/>
+          <circle cx="122" cy="124" r="1.8" fill="#fff"/>
+        </g>
+        <circle cx="66" cy="140" r="9" fill="#f08a8a" opacity=".55"/>
+        <circle cx="134" cy="140" r="9" fill="#f08a8a" opacity=".55"/>
+        <circle cx="100" cy="137" r="5" fill="#eaa77c"/>
+        <path d="M84 148 Q100 162 116 148" fill="none" stroke="#2a1c12" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div class="hint-card">
+        <span class="hand hand-l"></span>
+        <span class="hand hand-r"></span>
+        <p class="hint-for"></p>
+        <p class="hint-text"><span class="hint-typed"></span><span class="hint-rest"></span></p>
+        <p class="hint-tap">tocca per chiudere</p>
       </div>
     </div>
   </div>
@@ -122,9 +169,9 @@
     </symbol>
   </svg>
 
-  <script src="js/roster.js?v=6"></script>
-  <script src="js/draw.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/roster.js?v=8"></script>
+  <script src="js/draw.js?v=8"></script>
+  <script src="js/audio.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
